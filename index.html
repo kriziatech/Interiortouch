@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interior Quotation & Invoice</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  font-family:Arial,sans-serif;
+  background:#e5e7eb;
+  padding:20px;
+}
+
+/* A4 PAGE */
+.a4{
+  width:210mm;
+  min-height:297mm;
+  background:#fff;
+  margin:auto;
+  padding:15mm;
+  position:relative;
+}
+
+/* HEADER */
+.header{
+  display:grid;
+  grid-template-columns:120px 1fr 200px;
+  align-items:center;
+}
+
+.header img{
+  max-height:80px;
+}
+
+.company h2{margin:0}
+.company p{margin:2px 0;font-size:13px}
+
+.contact{
+  text-align:right;
+  font-size:13px;
+}
+
+hr{margin:10px 0}
+
+/* INFO GRID */
+.info{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  font-size:13px;
+}
+
+label{font-weight:bold}
+
+input,select{
+  width:100%;
+  padding:6px;
+  font-size:13px;
+}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+  font-size:13px;
+}
+
+th,td{
+  border:1px solid #000;
+  padding:6px;
+  text-align:center;
+}
+
+th{background:#f1f5f9}
+
+/* SUMMARY */
+.summary{
+  width:45%;
+  margin-left:auto;
+  margin-top:15px;
+  font-size:13px;
+}
+
+.summary div{
+  display:flex;
+  justify-content:space-between;
+  padding:4px 0;
+}
+
+.summary hr{
+  border:none;
+  border-top:1px solid #000;
+}
+
+/* FOOTER */
+.footer{
+  margin-top:30px;
+  font-size:12px;
+}
+
+.sign{
+  display:flex;
+  justify-content:space-between;
+  margin-top:40px;
+}
+
+/* CONFIDENTIAL */
+.confidential{
+  position:absolute;
+  bottom:5mm;
+  left:15mm;
+  font-size:11px;
+  opacity:0.7;
+}
+
+/* PRINT */
+.print-text{display:none}
+
+@media print{
+  input,select,button{display:none!important}
+  .print-text{display:inline-block}
+  body{background:#fff;padding:0}
+  @page{size:A4;margin:15mm}
+}
+</style>
+</head>
+
+<body>
+
+<div class="a4" id="printArea">
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <input type="file" onchange="loadLogo(event)">
+    <img id="logo">
+  </div>
+
+  <div class="company">
+    <h2 id="docTitle">INTERIOR PROJECT QUOTATION</h2>
+    <p>Interior Touch</p>
+    <p>GST: 29ABCDE1234F1Z5</p>
+  </div>
+
+  <div class="contact">
+    Bangalore, India<br>
+    +91 98765 43210<br>
+    info@interiortouch.com
+  </div>
+</div>
+
+<hr>
+
+<!-- INFO -->
+<div class="info">
+  <div>
+    <label>Quotation No</label>
+    <input id="docNo">
+    <span class="print-text" data-for="docNo"></span>
+  </div>
+  <div>
+    <label>Date</label>
+    <input type="date" id="docDate">
+    <span class="print-text" data-for="docDate"></span>
+  </div>
+  <div>
+    <label>Client Name</label>
+    <input id="client">
+    <span class="print-text" data-for="client"></span>
+  </div>
+  <div>
+    <label>Project Location</label>
+    <input id="location">
+    <span class="print-text" data-for="location"></span>
+  </div>
+</div>
+
+<!-- TABLE -->
+<table id="tbl">
+<thead>
+<tr>
+  <th>S.No</th>
+  <th>Description</th>
+  <th>Unit</th>
+  <th>Qty</th>
+  <th>Rate</th>
+  <th>Amount</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<button onclick="addRow()">+ Add Item</button>
+
+<!-- SUMMARY -->
+<div class="summary">
+  <div><span>Sub Total</span><span id="sub">₹0.00</span></div>
+  <div>
+    <span>Discount (%)</span>
+    <input id="disc" value="0" oninput="calc()">
+    <span class="print-text" data-for="disc"></span>
+  </div>
+  <div>
+    <span>Additional</span>
+    <input id="add" value="0" oninput="calc()">
+    <span class="print-text" data-for="add"></span>
+  </div>
+  <div>
+    <span>GST (%)</span>
+    <input id="gst" value="18" oninput="calc()">
+    <span class="print-text" data-for="gst"></span>
+  </div>
+  <div><span>CGST</span><span id="cgst">₹0.00</span></div>
+  <div><span>SGST</span><span id="sgst">₹0.00</span></div>
+  <hr>
+  <div><strong>Grand Total</strong><strong id="grand">₹0.00</strong></div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<strong>Terms & Conditions:</strong>
+<ol>
+  <li>Quotation valid for 30 days.</li>
+  <li>50% advance mandatory.</li>
+  <li>Taxes as applicable.</li>
+</ol>
+</div>
+
+<div class="sign">
+  <div>Company Signature<br><br>__________</div>
+  <div>Client Signature<br><br>__________</div>
+</div>
+
+<div class="confidential">
+CONFIDENTIAL – DO NOT SHARE WITHOUT AUTHORIZATION
+</div>
+
+</div>
+
+<button onclick="lock()">🔒 Lock Final</button>
+<button onclick="makeInvoice()">🧾 Convert to Invoice</button>
+<button onclick="window.print()">🖨️ Print</button>
+<button onclick="pdf()">📄 PDF</button>
+
+<script>
+const body=document.querySelector("#tbl tbody");
+docNo.value="INT-"+Date.now();
+docDate.valueAsDate=new Date();
+
+function INR(n){return "₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2})}
+
+function addRow(){
+  const r=document.createElement("tr");
+  r.innerHTML=`
+    <td>${body.children.length+1}</td>
+    <td><input oninput="sync(this)"><span class="print-text"></span></td>
+    <td>
+      <select onchange="sync(this)">
+        <option>Sq.ft</option><option>Nos</option><option>Rft</option>
+      </select>
+      <span class="print-text"></span>
+    </td>
+    <td><input type="number" value="1" oninput="calc();sync(this)"><span class="print-text"></span></td>
+    <td><input type="number" value="0" oninput="calc();sync(this)"><span class="print-text"></span></td>
+    <td class="amt">₹0.00</td>`;
+  body.appendChild(r);
+}
+
+function calc(){
+  let s=0;
+  [...body.rows].forEach(r=>{
+    const q=r.cells[3].querySelector("input").value;
+    const rate=r.cells[4].querySelector("input").value;
+    const a=q*rate;
+    r.querySelector(".amt").innerText=INR(a);
+    s+=a;
+  });
+  sub.innerText=INR(s);
+  const tax=(s-(s*disc.value/100)+Number(add.value));
+  const gstAmt=tax*(gst.value/100);
+  cgst.innerText=INR(gstAmt/2);
+  sgst.innerText=INR(gstAmt/2);
+  grand.innerText=INR(tax+gstAmt);
+}
+
+function sync(el){
+  const sp=el.nextElementSibling;
+  if(sp) sp.innerText=el.tagName=="SELECT"?el.value:el.value;
+}
+
+window.addEventListener("beforeprint",()=>document.querySelectorAll("input,select").forEach(sync));
+
+function lock(){
+  document.querySelectorAll("input,select,button").forEach(e=>e.disabled=true);
+  alert("Quotation locked");
+}
+
+function makeInvoice(){
+  docTitle.innerText="INTERIOR PROJECT INVOICE";
+  docNo.value="INV-"+Date.now();
+}
+
+function pdf(){
+  html2pdf().from(printArea).save();
+}
+
+function loadLogo(e){
+  const r=new FileReader();
+  r.onload=()=>logo.src=r.result;
+  r.readAsDataURL(e.target.files[0]);
+}
+
+addRow();
+</script>
+
+</body>
+</html>
